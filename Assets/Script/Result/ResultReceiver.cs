@@ -1,60 +1,109 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 using Frame.Event;
 
-
 public class ResultReceiver : MonoBehaviour, IEventReceiver<ClickEvent>
 {
-    public TextAsset answerFile;
-    private string _targetAnswer = "";
-    private string _result = "";
-    private int _clickCount = 0;
+    [SerializeField] private TextAsset connectionFile;
 
-    private void Start()
+    private int _step = 0;
+    private int _lastId = -1;
+    private readonly List<int> _currentPath = new List<int>();
+    private readonly Dictionary<int, HashSet<int>> _connections = new Dictionary<int, HashSet<int>>();
+
+    private void Awake()
     {
-        if (answerFile != null)
-            {
-            _targetAnswer = answerFile.text.Trim();
-            Debug.Log("Target answer: " + _targetAnswer);
-            }
-        else
-            {
-            Debug.LogError("Answer file is not assigned!");
-            }
-    }
-    private void Update()
-    {
-       
-    }
-    private void OnEnable()
-    {
-        EventBus.Subscribe(this);
+        LoadConnections();
     }
 
-    private void OnDisable()
+    private void OnEnable() => EventBus.Subscribe<ClickEvent>(this);
+    private void OnDisable() => EventBus.Unsubscribe<ClickEvent>(this);
+
+    private void LoadConnections()
     {
-        EventBus.Unsubscribe(this);
+        _connections.Clear();
+        if (connectionFile == null)
+        {
+            Debug.LogError("ResultReceiver miss connectionFile reference.");
+            return;
+        }
+
+        string[] lines = connectionFile.text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+
+        foreach (string rawLine in lines)
+        {
+            string line = rawLine.Trim();
+
+            if (string.IsNullOrEmpty(line) || line.StartsWith("#")) continue;
+
+            string[] parts = line.Split(new[] { '-', ',' }, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length == 2 &&
+                int.TryParse(parts[0].Trim(), out int fromId) &&
+                int.TryParse(parts[1].Trim(), out int toId))
+            {
+                if (!_connections.ContainsKey(fromId))
+                {
+                    _connections[fromId] = new HashSet<int>();
+                }
+                _connections[fromId].Add(toId);
+            }
+            else
+            {
+                Debug.LogWarning($"Mistake about {line}");
+            }
+        }
     }
 
     public void OnEvent(ClickEvent e)
     {
-        _clickCount++;
-       
-        _result+= e.ButtonId.ToString();
+        int id = e.ButtonId;
 
-         Debug.Log("Result: " + _result);
+        if (!IsValidForCurrentStep(id)) return;
 
-          if(_result != null && _clickCount >= 3)
+        if (_step > 0 && !IsConnected(_lastId, id)) return;
+
+        if (_step == 0)
         {
-            if(_result == _targetAnswer)
-            {
-                Debug.Log("success! result: " + _result);
-            }
-            else
-            {
-                Debug.Log("fail! result: " + _result);
-                _result = ""; 
-                _clickCount = 0;
-            }
+            EventBus.Publish(new ClearEvent());
         }
+        else
+        {
+            EventBus.Publish(new PathConnectEvent(_lastId, id));
+        }
+
+        _currentPath.Add(id);
+        _lastId = id;
+        _step++;
+
+        if (_step == 3)
+        {
+            CheckResult();
+            _step = 0;
+            _lastId = -1;
+            _currentPath.Clear();
+        }
+    }
+
+    private bool IsValidForCurrentStep(int id)
+    {
+        return _step switch
+        {
+            0 => id == 1 || id == 2,
+            1 => id == 3 || id == 4,
+            2 => id == 5 || id == 6,
+            _ => false
+        };
+    }
+
+    private bool IsConnected(int fromId, int toId)
+    {
+        return _connections.TryGetValue(fromId, out var targets) && targets.Contains(toId);
+    }
+
+    private void CheckResult()
+    {
+        string result = string.Join("", _currentPath);
+        Debug.Log($"This turn: {result}");
     }
 }

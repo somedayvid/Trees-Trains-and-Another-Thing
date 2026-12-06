@@ -17,7 +17,6 @@ public class ButtonManager : MonoBehaviour, IEventReceiver<ClickEvent>
 
                 break;
             case 2:
-                buttons[2].changeButtonId(buttons[2].GetButtonId() + 2);
                 break;
             
         }

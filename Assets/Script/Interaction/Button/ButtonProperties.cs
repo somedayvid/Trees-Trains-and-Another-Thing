@@ -6,7 +6,8 @@ using UnityEngine.EventSystems;
 public class ButtonProperties : MonoBehaviour,IPointerClickHandler
 {
     [SerializeField]
-    private int ButtonId; // 按钮的唯一标识符
+    private int ButtonId; 
+    
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
