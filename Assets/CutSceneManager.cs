@@ -5,21 +5,24 @@ using System.Collections.Generic;
 
 public class CutSceneManager : MonoBehaviour
 {
-    public Transform currentTrain;
-    public Transform currentBackground;
-    public Transform train1;
-    public Transform background1;
+    private Transform currentBackground;
 
     public DialogueManager dm;
+    //public Audioman
 
     public List<GameObject> introImageList;
     private int imageListIndex = -1;
 
+    public List<Transform> sceneList;
+    private int sceneListIndex = -1;
+
+    public GameObject howToPlay;
+    public GameObject mainMenu;
+
+
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        InvokeRepeating("ChanceBob", 0, 0.25f);
-        currentBackground = background1;
         dm.playerClickWorked.AddListener(NextIntroImage);
     }
 
@@ -30,13 +33,16 @@ public class CutSceneManager : MonoBehaviour
             introImageList[imageListIndex].gameObject.SetActive(false);
         }
         imageListIndex++;
-        if(imageListIndex < 2)
+        if(imageListIndex < 5)
         {
             introImageList[imageListIndex].gameObject.SetActive(true);
         }
+        else
+        {
+            dm.playerClickWorked.RemoveAllListeners();
+            mainMenu.SetActive(true);
+        }
     }
-
-
 
     // Update is called once per frame
     void Update()
@@ -48,12 +54,12 @@ public class CutSceneManager : MonoBehaviour
     }
 
     // Update is called once per frame
-    private void ChanceBob()
+    private void StartBob()
     {
-        if (Random.Range(1.0f, 2.0f) > 1.0f)
+        if (Random.Range(0.0f, 3.0f) < 1.0f)
         {
             float yDelta = Random.Range(0.01f, 0.025f);
-            currentTrain.position = new Vector3(currentTrain.position.x, currentTrain.position.y + yDelta);
+            currentBackground.position = new Vector3(currentBackground.position.x, currentBackground.position.y + yDelta);
             StartCoroutine("SetBackDown", yDelta);
         }
     }
@@ -61,8 +67,42 @@ public class CutSceneManager : MonoBehaviour
     private IEnumerator SetBackDown(float yDelta)
     {
         yield return new WaitForSeconds(Random.Range(0.05f, 0.125f));
-        currentTrain.position = new Vector3(currentTrain.position.x, currentTrain.position.y - yDelta * 2);
+        currentBackground.position = new Vector3(currentBackground.position.x, currentBackground.position.y - yDelta * 2);
         yield return new WaitForSeconds(Random.Range(0.05f, 0.125f));
-        currentTrain.position = new Vector3(currentTrain.position.x, currentTrain.position.y + yDelta);
+        currentBackground.position = new Vector3(currentBackground.position.x, currentBackground.position.y + yDelta);
+        StartBob();
+    }
+
+    public void NextCutscene()
+    {
+        sceneListIndex++;
+        currentBackground = sceneList[sceneListIndex].Find("background");
+        currentBackground.gameObject.SetActive(true);
+        StartBob();
+        StartCoroutine("EndCutscene");
+    }
+
+    private IEnumerator EndCutscene()
+    {
+        yield return new WaitForSeconds(Random.Range(4.0f, 5.0f));
+        currentBackground.gameObject.SetActive(false);
+        StopAllCoroutines();
+    }
+
+    public void StartGame()
+    {
+        mainMenu.SetActive(false);
+    }
+
+    public void OpenHowTo()
+    {
+        mainMenu.SetActive(false);
+        howToPlay.SetActive(true);
+    }
+
+    public void CloseHowTo()
+    {
+        mainMenu.SetActive(true);
+        howToPlay.SetActive(false);
     }
 }

@@ -16,23 +16,38 @@ public class DialogueManager : MonoBehaviour
 
     public TextMeshProUGUI dialogObj;
     public GameObject dialoguePanel;
+    public GameObject continueIndicator;
     [HideInInspector]
     public UnityEvent playerClickWorked;
 
     public void Update()
     {
-        if (waitForPlayerInput && Input.anyKeyDown)
+        if (Input.anyKeyDown && dialogueObject != null)
         {
-            waitForPlayerInput = false;
-            playerClickWorked.Invoke();
-            lineIndex++;
-            if (lineIndex < dialogueObject.dialogueList.Count)
+            if (waitForPlayerInput)
             {
-                SetLine(dialogueObject.dialogueList[lineIndex]);
+                waitForPlayerInput = false;
+                playerClickWorked.Invoke();
+                lineIndex++;
+                CancelInvoke();
+                continueIndicator.SetActive(false);
+                if (lineIndex < dialogueObject.dialogueList.Count)
+                {
+                    SetLine(dialogueObject.dialogueList[lineIndex]);
+                }
+                else
+                {
+                    dialogueObject = null;
+                    dialoguePanel.gameObject.SetActive(false);
+                }
             }
             else
             {
-                dialoguePanel.gameObject.SetActive(false);
+                StopAllCoroutines();
+                dialogObj.maxVisibleCharacters = dialogueObject.dialogueList[lineIndex].Length;
+                waitForPlayerInput = true;
+                InvokeRepeating("BlinkToggle", 0.0f, 0.6f);
+                charTime = defaultCharTime;
             }
         }
     }
@@ -59,6 +74,7 @@ public class DialogueManager : MonoBehaviour
         if(charIndex >= dialogObj.text.Length)
         {
             waitForPlayerInput = true;
+            InvokeRepeating("BlinkToggle", 0.0f, 0.6f);
             yield return null;
         }
         else
@@ -76,6 +92,18 @@ public class DialogueManager : MonoBehaviour
             yield return new WaitForSeconds(charTime);
             dialogObj.maxVisibleCharacters = charIndex + 1;
             StartCoroutine("TypeChar");
+        }
+    }
+
+    private void BlinkToggle()
+    {
+        if (continueIndicator.activeInHierarchy)
+        {
+            continueIndicator.SetActive(false);
+        }
+        else
+        {
+            continueIndicator.SetActive(true);
         }
     }
 }
