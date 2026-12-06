@@ -4,3 +4,10 @@ public enum SceneId
     Level1,
     Level2
 }
+
+public enum PathState
+{
+    Inactive, 
+    Open,     
+    Close    
+}

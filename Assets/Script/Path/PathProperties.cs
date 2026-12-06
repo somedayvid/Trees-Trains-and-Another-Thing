@@ -9,16 +9,16 @@ public class PathProperties : MonoBehaviour, IEventReceiver<ClearEvent>, IEventR
     public int endButtonID;
 
     [Header("Colors")]
-    public Color closedColor = Color.gray; 
-    public Color showColor = Color.green;  
+    [SerializeField] private Color inactiveColor = Color.gray;
+    [SerializeField] private Color openColor = Color.green;
+    [SerializeField] private Color closeColor = Color.red;
 
     private SpriteRenderer _spriteRenderer;
-    private bool _isshow = false;
 
     private void Awake()
     {
         _spriteRenderer = GetComponent<SpriteRenderer>();
-        UpdateVisual();
+        SetState(PathState.Inactive);
     }
 
     private void OnEnable()
@@ -35,24 +35,26 @@ public class PathProperties : MonoBehaviour, IEventReceiver<ClearEvent>, IEventR
 
     public void OnEvent(ClearEvent e)
     {
-        _isshow = false;
-        UpdateVisual();
+        SetState(PathState.Inactive);
     }
 
     public void OnEvent(PathConnectEvent e)
     {
-        if (e.FromId == startButtonID && e.ToId == endButtonID)
+        if (startButtonID == e.FromId && endButtonID == e.ToId)
         {
-            _isshow = true;
-            UpdateVisual();
+            SetState(e.State);
         }
     }
 
-    private void UpdateVisual()
+    private void SetState(PathState state)
     {
-        if (_spriteRenderer != null)
+        if (_spriteRenderer == null) return;
+
+        _spriteRenderer.color = state switch
         {
-            _spriteRenderer.color = _isshow ? showColor : closedColor;
-        }
+            PathState.Open => openColor,
+            PathState.Close => closeColor,
+            _ => inactiveColor
+        };
     }
 }
