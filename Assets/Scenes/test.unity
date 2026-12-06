@@ -2134,7 +2134,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 759b72df25b2da648a967c7880847470, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ResultReceiver
-  answerFile: {fileID: 4900000, guid: cce9c10ad79af844d9cd0a0c2783f2f0, type: 3}
+  connectionFile: {fileID: 4900000, guid: 381269139c6c56c48b66c888d5c70275, type: 3}
 --- !u!1 &1906722517
 GameObject:
   m_ObjectHideFlags: 0

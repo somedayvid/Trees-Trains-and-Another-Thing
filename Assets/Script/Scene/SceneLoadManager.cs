@@ -89,10 +89,8 @@ public class SceneLoader : MonoBehaviour, IEventReceiver<SceneLoadEvent>
             yield return SceneManager.UnloadSceneAsync(_currentLoadedScene.SceneName);
         }
 
-        // 2. 异步叠加加载新场景
         yield return SceneManager.LoadSceneAsync(sceneToLoad.SceneName, LoadSceneMode.Additive);
 
-        // 3. 将新场景设为激活场景（确保光照和 Instantiate 物体生成在新场景里）
         Scene newScene = SceneManager.GetSceneByName(sceneToLoad.SceneName);
         if (newScene.IsValid())
         {
