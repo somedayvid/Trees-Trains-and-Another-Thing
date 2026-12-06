@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Collections;
 using TMPro;
 using Unity.VisualScripting;
+using UnityEngine.Events;
+
 public class DialogueManager : MonoBehaviour
 {
     private Dialogue dialogueObject;
@@ -13,12 +15,16 @@ public class DialogueManager : MonoBehaviour
     private bool waitForPlayerInput = false;
 
     public TextMeshProUGUI dialogObj;
+    public GameObject dialoguePanel;
+    [HideInInspector]
+    public UnityEvent playerClickWorked;
 
     public void Update()
     {
         if (waitForPlayerInput && Input.anyKeyDown)
         {
             waitForPlayerInput = false;
+            playerClickWorked.Invoke();
             lineIndex++;
             if (lineIndex < dialogueObject.dialogueList.Count)
             {
@@ -26,8 +32,7 @@ public class DialogueManager : MonoBehaviour
             }
             else
             {
-                dialogObj.gameObject.SetActive(false);
-                print("dialogue finished!");
+                dialoguePanel.gameObject.SetActive(false);
             }
         }
     }
@@ -36,7 +41,7 @@ public class DialogueManager : MonoBehaviour
     {
         dialogueObject = d;
         lineIndex = 0;
-        dialogObj.gameObject.SetActive(true);
+        dialoguePanel.gameObject.SetActive(true);
         SetLine(dialogueObject.dialogueList[lineIndex]);
     }
 
