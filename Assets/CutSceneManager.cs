@@ -19,11 +19,13 @@ public class CutSceneManager : MonoBehaviour
     public GameObject howToPlay;
     public GameObject mainMenu;
 
+    public AudioManager am;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
         dm.playerClickWorked.AddListener(NextIntroImage);
+        am.PlayMusic();
     }
 
     private void NextIntroImage()
@@ -33,7 +35,7 @@ public class CutSceneManager : MonoBehaviour
             introImageList[imageListIndex].gameObject.SetActive(false);
         }
         imageListIndex++;
-        if(imageListIndex < 5)
+        if(imageListIndex < 6)
         {
             introImageList[imageListIndex].gameObject.SetActive(true);
         }
@@ -79,6 +81,10 @@ public class CutSceneManager : MonoBehaviour
         currentBackground = sceneList[sceneListIndex].Find("background");
         currentBackground.gameObject.SetActive(true);
         StartBob();
+
+        am.StopMusic();
+        am.PlayTrainAmbiance(sceneListIndex + 1);
+
         StartCoroutine("EndCutscene");
     }
 
@@ -86,6 +92,10 @@ public class CutSceneManager : MonoBehaviour
     {
         yield return new WaitForSeconds(Random.Range(4.0f, 5.0f));
         currentBackground.gameObject.SetActive(false);
+
+        am.StopTrainAmbiance();
+        am.PlayMusic();
+
         StopAllCoroutines();
     }
 
