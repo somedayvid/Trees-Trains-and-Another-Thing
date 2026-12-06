@@ -92,6 +92,7 @@ public class CutSceneManager : MonoBehaviour
     public void StartGame()
     {
         mainMenu.SetActive(false);
+        print("PUT SHIT HERE TO START DA GAME");
     }
 
     public void OpenHowTo()
