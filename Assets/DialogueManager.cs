@@ -2,6 +2,7 @@ using UnityEngine;
 using System.Collections.Generic;
 using System.Collections;
 using TMPro;
+using Unity.VisualScripting;
 public class DialogueManager : MonoBehaviour
 {
     private Dialogue dialogueObject;
@@ -23,7 +24,11 @@ public class DialogueManager : MonoBehaviour
             {
                 SetLine(dialogueObject.dialogueList[lineIndex]);
             }
-            else print("dialogue finished!");
+            else
+            {
+                dialogObj.gameObject.SetActive(false);
+                print("dialogue finished!");
+            }
         }
     }
 
@@ -31,6 +36,7 @@ public class DialogueManager : MonoBehaviour
     {
         dialogueObject = d;
         lineIndex = 0;
+        dialogObj.gameObject.SetActive(true);
         SetLine(dialogueObject.dialogueList[lineIndex]);
     }
 
