@@ -20,7 +20,6 @@ public class SceneLoader : MonoBehaviour, IEventReceiver<SceneLoadEvent>
 
     private void Awake()
     {
-        // 单例防重复 + 切场景不销毁
         if (Instance != null && Instance != this)
         {
             Destroy(gameObject);
@@ -29,7 +28,7 @@ public class SceneLoader : MonoBehaviour, IEventReceiver<SceneLoadEvent>
         Instance = this;
         DontDestroyOnLoad(gameObject);
 
-        // 把列表转成字典，方便后续用 SceneId 快速查找
+
         foreach (var scene in allScenes)
         {
             if (scene != null && !_sceneDict.ContainsKey(scene.sceneId))
@@ -70,7 +69,6 @@ public class SceneLoader : MonoBehaviour, IEventReceiver<SceneLoadEvent>
         }
     }
 
-    // 供内部或外部直接调用的加载入口
     public void LoadScene(GameSceneSO sceneToLoad)
     {
         if (_isLoading || sceneToLoad == null || string.IsNullOrEmpty(sceneToLoad.SceneName))
@@ -83,7 +81,6 @@ public class SceneLoader : MonoBehaviour, IEventReceiver<SceneLoadEvent>
     {
         _isLoading = true;
 
-        // 1. 卸载当前已加载的场景
         if (_currentLoadedScene != null)
         {
             yield return SceneManager.UnloadSceneAsync(_currentLoadedScene.SceneName);

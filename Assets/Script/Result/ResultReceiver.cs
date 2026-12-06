@@ -5,23 +5,35 @@ using Frame.Event;
 
 public class ResultReceiver : MonoBehaviour, IEventReceiver<ClickEvent>
 {
-    [Header("configFile")]
+    [Header("File")]
     [SerializeField] private TextAsset connectionFile;
-    [SerializeField] private TextAsset blockedRuleFile;
+    [SerializeField] private TextAsset switchRuleFile;
 
-    [Header("rules")]
+    [Header("Rules Settings")]
     [SerializeField] private bool allowClickBlockedPath = false;
 
-    private int _step = 0;
     private int _lastId = -1;
     private readonly List<int> _currentPath = new List<int>();
+
+    private readonly HashSet<int> _startNodes = new HashSet<int>();
+    private readonly HashSet<int> _endNodes = new HashSet<int>();
     private readonly Dictionary<int, HashSet<int>> _connections = new Dictionary<int, HashSet<int>>();
-    private readonly HashSet<string> _blockedSequences = new HashSet<string>();
+
+    private readonly Dictionary<(int, int), bool> _initialPathStates = new Dictionary<(int, int), bool>();
+    private readonly Dictionary<(int, int), bool> _currentPathStates = new Dictionary<(int, int), bool>();
+
+    private readonly Dictionary<int, List<(int, int)>> _switchRules = new Dictionary<int, List<(int, int)>>();
 
     private void Awake()
     {
         LoadConnections();
-        LoadBlockedRules();
+        LoadSwitchRules();
+        ResetPathStates();
+    }
+
+    private void Start()
+    {
+        RefreshAllPathVisuals();
     }
 
     private void OnEnable() => EventBus.Subscribe<ClickEvent>(this);
@@ -29,7 +41,11 @@ public class ResultReceiver : MonoBehaviour, IEventReceiver<ClickEvent>
 
     private void LoadConnections()
     {
+        _startNodes.Clear();
+        _endNodes.Clear();
         _connections.Clear();
+        _initialPathStates.Clear();
+
         if (connectionFile == null)
         {
             Debug.LogError("ResultReceiver miss connectionFile reference.");
@@ -42,15 +58,29 @@ public class ResultReceiver : MonoBehaviour, IEventReceiver<ClickEvent>
             string line = rawLine.Trim();
             if (string.IsNullOrEmpty(line) || line.StartsWith("#")) continue;
 
-            string[] parts = line.Split(new[] { '-', ',' }, StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length == 2 &&
-                int.TryParse(parts[0].Trim(), out int fromId) &&
-                int.TryParse(parts[1].Trim(), out int toId))
+            if (line.StartsWith("START", StringComparison.OrdinalIgnoreCase))
+            {
+                ParseNodeList(line, _startNodes);
+                continue;
+            }
+
+            if (line.StartsWith("END", StringComparison.OrdinalIgnoreCase))
+            {
+                ParseNodeList(line, _endNodes);
+                continue;
+            }
+
+            string[] stateSplit = line.Split(':');
+            string pathPart = stateSplit[0].Trim();
+            bool isOpen = stateSplit.Length < 2 || !stateSplit[1].Trim().Equals("close", StringComparison.OrdinalIgnoreCase);
+
+            if (TryParsePath(pathPart, out int fromId, out int toId))
             {
                 if (!_connections.ContainsKey(fromId))
                     _connections[fromId] = new HashSet<int>();
 
                 _connections[fromId].Add(toId);
+                _initialPathStates[(fromId, toId)] = isOpen;
             }
             else
             {
@@ -59,18 +89,67 @@ public class ResultReceiver : MonoBehaviour, IEventReceiver<ClickEvent>
         }
     }
 
-    private void LoadBlockedRules()
+    private void LoadSwitchRules()
     {
-        _blockedSequences.Clear();
-        if (blockedRuleFile == null) return;
+        _switchRules.Clear();
+        if (switchRuleFile == null) return;
 
-        string[] lines = blockedRuleFile.text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+        string[] lines = switchRuleFile.text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
         foreach (string rawLine in lines)
         {
             string line = rawLine.Trim();
             if (string.IsNullOrEmpty(line) || line.StartsWith("#")) continue;
 
-            _blockedSequences.Add(line);
+            string[] parts = line.Split(':');
+            if (parts.Length == 2 && int.TryParse(parts[0].Trim(), out int buttonId))
+            {
+                if (!_switchRules.ContainsKey(buttonId))
+                    _switchRules[buttonId] = new List<(int, int)>();
+
+                string[] targets = parts[1].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+                foreach (string target in targets)
+                {
+                    if (TryParsePath(target.Trim(), out int fromId, out int toId))
+                    {
+                        _switchRules[buttonId].Add((fromId, toId));
+                    }
+                }
+            }
+            else
+            {
+                Debug.LogWarning($"SwitchRule format mistake: {line}");
+            }
+        }
+    }
+
+    private void ParseNodeList(string line, HashSet<int> targetSet)
+    {
+        string[] parts = line.Split(':');
+        if (parts.Length < 2) return;
+
+        foreach (string token in parts[1].Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (int.TryParse(token.Trim(), out int nodeId))
+                targetSet.Add(nodeId);
+        }
+    }
+
+    private bool TryParsePath(string text, out int fromId, out int toId)
+    {
+        fromId = 0;
+        toId = 0;
+        string[] nums = text.Split(new[] { '-' }, StringSplitOptions.RemoveEmptyEntries);
+        return nums.Length == 2 &&
+               int.TryParse(nums[0].Trim(), out fromId) &&
+               int.TryParse(nums[1].Trim(), out toId);
+    }
+
+    private void ResetPathStates()
+    {
+        _currentPathStates.Clear();
+        foreach (var kvp in _initialPathStates)
+        {
+            _currentPathStates[kvp.Key] = kvp.Value;
         }
     }
 
@@ -78,81 +157,108 @@ public class ResultReceiver : MonoBehaviour, IEventReceiver<ClickEvent>
     {
         int id = e.ButtonId;
 
-        if (!IsValidForCurrentStep(id)) return;
-        if (_step > 0 && !IsConnected(_lastId, id)) return;
-
-        if (_step > 0 && !allowClickBlockedPath)
+        if (_currentPath.Count == 0)
         {
-            string nextSeq = $"{string.Join("-", _currentPath)}-{id}";
-            if (_blockedSequences.Contains(nextSeq))
+            if (!_startNodes.Contains(id)) return;
+        }
+        else
+        {
+            if (!IsConnected(_lastId, id)) return;
+            if (!allowClickBlockedPath && !IsPathOpen(_lastId, id)) //block the path if it's closed and not allowed to click
             {
-                Debug.Log($"Path blocked: {nextSeq}");
+                Debug.Log($"Path blocked: {_lastId}-{id}");
                 return;
             }
         }
 
+        ApplySwitchRules(id);
+
         _currentPath.Add(id);
         _lastId = id;
-        _step++;
 
-        EventBus.Publish(new ClearEvent());
-        HighlightConfirmedPaths();
+        // refresh the visual representation of all paths based on the current state
+        RefreshAllPathVisuals();
 
-        if (_step < 3)
+        // check if the current button is an end node, if so, trigger victory
+        if (_endNodes.Contains(id))
         {
-            HighlightOutgoingPaths(id);
+            OnVictory();
+            return;
         }
-        else
+
+        // check if there are any open outgoing paths from the current button, if not, reset the path
+        if (!HasAnyOpenOutgoingPath(id))
         {
-            CheckResult();
-            _step = 0;
+            Debug.Log("Dead end! Click a start button to restart.");
             _lastId = -1;
             _currentPath.Clear();
+            ResetPathStates();
         }
     }
 
-    private void HighlightConfirmedPaths()
+private void OnVictory()
+{
+    Debug.Log("Victory! You've reached an end node.");
+    Invoke(nameof(ResetToStart), 1.0f); 
+}
+
+    public void ResetToStart()
     {
+        _lastId = -1;
+        _currentPath.Clear();
+        ResetPathStates();
+        RefreshAllPathVisuals();
+    }
+
+    private void RefreshAllPathVisuals()
+    {
+        EventBus.Publish(new ClearEvent());
+
+        foreach (var kvp in _currentPathStates)
+        {
+            if (!kvp.Value)
+            {
+                EventBus.Publish(new PathConnectEvent(kvp.Key.Item1, kvp.Key.Item2, PathState.Close));
+            }
+        }
+
         for (int i = 0; i < _currentPath.Count - 1; i++)
         {
-            string seq = string.Join("-", _currentPath.GetRange(0, i + 2));
-            PathState state = _blockedSequences.Contains(seq) ? PathState.Close : PathState.Open;
-            EventBus.Publish(new PathConnectEvent(_currentPath[i], _currentPath[i + 1], state));
+            EventBus.Publish(new PathConnectEvent(_currentPath[i], _currentPath[i + 1], PathState.Open));
         }
     }
 
-    private void HighlightOutgoingPaths(int fromId)
+    private void ApplySwitchRules(int buttonId)
     {
-        if (!_connections.TryGetValue(fromId, out var targets)) return;
+        if (!_switchRules.TryGetValue(buttonId, out var targets)) return;
 
-        string prefix = string.Join("-", _currentPath);
+        foreach (var path in targets)
+        {
+            if (_currentPathStates.TryGetValue(path, out bool currentOpen))
+            {
+                _currentPathStates[path] = !currentOpen;
+            }
+        }
+    }
+
+    private bool HasAnyOpenOutgoingPath(int fromId)
+    {
+        if (!_connections.TryGetValue(fromId, out var targets)) return false;
+
         foreach (int toId in targets)
         {
-            string seq = $"{prefix}-{toId}";
-            PathState state = _blockedSequences.Contains(seq) ? PathState.Close : PathState.Open;
-            EventBus.Publish(new PathConnectEvent(fromId, toId, state));
+            if (IsPathOpen(fromId, toId)) return true;
         }
+        return false;
     }
 
-    private bool IsValidForCurrentStep(int id)
+    private bool IsPathOpen(int fromId, int toId)
     {
-        return _step switch
-        {
-            0 => id == 1 || id == 2,
-            1 => id == 3 || id == 4,
-            2 => id == 5 || id == 6,
-            _ => false
-        };
+        return _currentPathStates.TryGetValue((fromId, toId), out bool isOpen) && isOpen;
     }
 
     private bool IsConnected(int fromId, int toId)
     {
         return _connections.TryGetValue(fromId, out var targets) && targets.Contains(toId);
-    }
-
-    private void CheckResult()
-    {
-        string result = string.Join("", _currentPath);
-        Debug.Log($"This turn: {result}");
     }
 }

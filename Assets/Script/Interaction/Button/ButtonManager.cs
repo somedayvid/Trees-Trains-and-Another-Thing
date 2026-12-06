@@ -3,7 +3,6 @@ using UnityEngine;
 
 public class ButtonManager : MonoBehaviour, IEventReceiver<ClickEvent>
 {
-    // 在 Inspector 里把 6 个 Button 拖进来
     public ButtonProperties[] buttons;
 
     private void OnEnable() => EventBus.Subscribe(this);
