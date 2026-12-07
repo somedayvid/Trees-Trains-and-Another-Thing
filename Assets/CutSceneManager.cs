@@ -72,32 +72,27 @@ public class CutSceneManager : MonoBehaviour
         }
     }
 
-    // Update is called once per frame
-    private void StartBob()
+    private IEnumerator Bob()
     {
-        if (Random.Range(0.0f, 3.0f) < 1.0f)
+        if (Random.Range(0.0f, 2.0f) < 1.0f)
         {
             float yDelta = Random.Range(0.01f, 0.025f);
             currentBackground.position = new Vector3(currentBackground.position.x, currentBackground.position.y + yDelta);
-            StartCoroutine("SetBackDown", yDelta);
+            yield return new WaitForSeconds(Random.Range(0.05f, 0.125f));
+            currentBackground.position = new Vector3(currentBackground.position.x, currentBackground.position.y - yDelta * 2);
+            yield return new WaitForSeconds(Random.Range(0.05f, 0.125f));
+            currentBackground.position = new Vector3(currentBackground.position.x, currentBackground.position.y + yDelta);
         }
+
+        StartCoroutine("Bob");
     }
 
-    private IEnumerator SetBackDown(float yDelta)
-    {
-        yield return new WaitForSeconds(Random.Range(0.05f, 0.125f));
-        currentBackground.position = new Vector3(currentBackground.position.x, currentBackground.position.y - yDelta * 2);
-        yield return new WaitForSeconds(Random.Range(0.05f, 0.125f));
-        currentBackground.position = new Vector3(currentBackground.position.x, currentBackground.position.y + yDelta);
-        StartBob();
-    }
-
-    public void NextCutscene(AsyncOperation op)
+    public void NextCutscene(AsyncOperation op = null)
     {
         sceneListIndex++;
         currentBackground = sceneList[sceneListIndex].Find("background");
         currentBackground.parent.gameObject.SetActive(true);
-        StartBob();
+        StartCoroutine("Bob");
 
         am.StopMusic();
         am.PlayTrainAmbiance(sceneListIndex + 1);
@@ -105,17 +100,21 @@ public class CutSceneManager : MonoBehaviour
         StartCoroutine("EndCutscene", op);
     }
 
-    private IEnumerator EndCutscene(AsyncOperation op)
+    private IEnumerator EndCutscene(AsyncOperation op = null)
     {
         yield return new WaitForSeconds(Random.Range(4.0f, 5.0f));
-        currentBackground.gameObject.SetActive(false);
+        print("calledend!");
+        currentBackground.parent.gameObject.SetActive(false);
 
         am.StopTrainAmbiance();
         am.PlayMusic();
 
-        StopCoroutine("SetBackDown");
+        StopCoroutine("Bob");
 
-        op.allowSceneActivation = true;
+        if (op != null)
+        {
+            op.allowSceneActivation = true;
+        }
     }
 
     public void StartGame()
@@ -126,8 +125,17 @@ public class CutSceneManager : MonoBehaviour
 
     public void NextLevel(int curLevel)
     {
-        AsyncOperation op = SceneManager.LoadSceneAsync(curLevel + 1);
-        op.allowSceneActivation = false;
-        NextCutscene(op);
+        print("callednext!");
+        if (curLevel != 4)
+        {
+            AsyncOperation op = SceneManager.LoadSceneAsync(curLevel + 1);
+            op.allowSceneActivation = false;
+            NextCutscene(op);
+        }
+        else
+        {
+            currentBackground.parent.gameObject.SetActive(false);
+            SwitchToEndingImages();
+        }
     }
 }

@@ -14,6 +14,7 @@ public class ButtonProperties : MonoBehaviour, IPointerClickHandler
     public void OnPointerClick(PointerEventData eventData)
     {
         EventBus.Publish(new ClickEvent(ButtonId));
+        AudioManager.Get()?.PlayAudioBit("click");
         Debug.Log("Click! ButtonId: " + ButtonId);
     }
 

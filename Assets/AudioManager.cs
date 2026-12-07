@@ -14,6 +14,19 @@ public class AudioManager : MonoBehaviour
 
     private float default_announcerVolume;
     // Start is called once before the first execution of Update after the MonoBehaviour is created
+
+    public static AudioManager instance;
+
+    private void Awake()
+    {
+        instance = this;
+    }
+
+    public static AudioManager Get()
+    {
+        return instance;
+    }
+
     void Start()
     {
         nameAudioPair = new Dictionary<string, AudioClip>();
@@ -53,7 +66,7 @@ public class AudioManager : MonoBehaviour
         train_ambiance.time = trainStartTime;
         train_ambiance.Play();
 
-        announcer_ambiance.volume = default_announcerVolume * (1/level);
+        announcer_ambiance.volume = default_announcerVolume * (0.33f * (4.0f - (float)level));
         announcer_ambiance.time = announcerStartTime;
         announcer_ambiance.Play();
     }
