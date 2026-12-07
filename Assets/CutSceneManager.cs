@@ -41,6 +41,8 @@ public class CutSceneManager : MonoBehaviour
 
     private void NextImage()
     {
+        am.PlayAudioBit("click");
+
         if (imageListIndex > -1)
         {
             curImageList[imageListIndex].gameObject.SetActive(false);
@@ -48,7 +50,6 @@ public class CutSceneManager : MonoBehaviour
         imageListIndex++;
         if(imageListIndex < curImageList.Count)
         {
-            am.PlayAudioBit("click");
             curImageList[imageListIndex].gameObject.SetActive(true);
         }
         else
