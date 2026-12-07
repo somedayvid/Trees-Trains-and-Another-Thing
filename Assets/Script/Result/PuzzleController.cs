@@ -1,9 +1,11 @@
 using System.Collections.Generic;
 using UnityEngine;
 using Frame.Event;
+using System.Collections;
 
 public class PuzzleController : MonoBehaviour, IEventReceiver<ClickEvent>
 {
+    public int level;
     [Header("Config Files")]
     [SerializeField] private TextAsset connectionFile;
     [SerializeField] private TextAsset switchRuleFile;
@@ -28,6 +30,13 @@ public class PuzzleController : MonoBehaviour, IEventReceiver<ClickEvent>
     private void Start()
     {
         RefreshAllPathVisuals();
+        StartCoroutine("win");
+    }
+
+    private IEnumerator win()
+    {
+        yield return new WaitForSeconds(2.5f);
+        OnVictory();
     }
 
     private void OnEnable() => EventBus.Subscribe<ClickEvent>(this);
@@ -79,6 +88,8 @@ public class PuzzleController : MonoBehaviour, IEventReceiver<ClickEvent>
         Debug.Log($"Victory! Path: {string.Join(" -> ", _currentPath)}");
         _isWaitingReset = true;
         Invoke(nameof(ResetToStart), victoryResetDelay);
+        CutSceneManager csm = FindFirstObjectByType<CutSceneManager>();
+        csm.NextLevel(level);
     }
 
     public void ResetToStart()

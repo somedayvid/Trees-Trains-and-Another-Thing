@@ -92,20 +92,20 @@ public class CutSceneManager : MonoBehaviour
         StartBob();
     }
 
-    public void NextCutscene()
+    public void NextCutscene(AsyncOperation op)
     {
         sceneListIndex++;
         currentBackground = sceneList[sceneListIndex].Find("background");
-        currentBackground.gameObject.SetActive(true);
+        currentBackground.parent.gameObject.SetActive(true);
         StartBob();
 
         am.StopMusic();
         am.PlayTrainAmbiance(sceneListIndex + 1);
 
-        StartCoroutine("EndCutscene");
+        StartCoroutine("EndCutscene", op);
     }
 
-    private IEnumerator EndCutscene()
+    private IEnumerator EndCutscene(AsyncOperation op)
     {
         yield return new WaitForSeconds(Random.Range(4.0f, 5.0f));
         currentBackground.gameObject.SetActive(false);
@@ -113,13 +113,21 @@ public class CutSceneManager : MonoBehaviour
         am.StopTrainAmbiance();
         am.PlayMusic();
 
-        StopAllCoroutines();
+        StopCoroutine("SetBackDown");
+
+        op.allowSceneActivation = true;
     }
 
     public void StartGame()
     {
         mainMenu.SetActive(false);
-        Scene level1 = SceneManager.GetSceneByBuildIndex(1);
-        SceneManager.SetActiveScene(level1);
+        SceneManager.LoadScene(1);
+    }
+
+    public void NextLevel(int curLevel)
+    {
+        AsyncOperation op = SceneManager.LoadSceneAsync(curLevel + 1);
+        op.allowSceneActivation = false;
+        NextCutscene(op);
     }
 }
