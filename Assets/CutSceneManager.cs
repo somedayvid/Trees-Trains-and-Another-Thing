@@ -8,41 +8,56 @@ public class CutSceneManager : MonoBehaviour
     private Transform currentBackground;
 
     public DialogueManager dm;
+    public AudioManager am;
+    public DialogueTriggers dt;
     //public Audioman
 
     public List<GameObject> introImageList;
+    public List<GameObject> endingImageList;
+    private List<GameObject> curImageList;
     private int imageListIndex = -1;
 
     public List<Transform> sceneList;
     private int sceneListIndex = -1;
 
-    public GameObject howToPlay;
     public GameObject mainMenu;
 
-    public AudioManager am;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        dm.playerClickWorked.AddListener(NextIntroImage);
+        dm.playerClickWorked.AddListener(NextImage);
         am.PlayMusic();
+        curImageList = introImageList;
+        dt.PlayGameIntro();
     }
 
-    private void NextIntroImage()
+    public void SwitchToEndingImages()
+    {
+        curImageList = endingImageList;
+        imageListIndex = -1;
+        dt.PlayGameEnding();
+    }
+
+    private void NextImage()
     {
         if (imageListIndex > -1)
         {
-            introImageList[imageListIndex].gameObject.SetActive(false);
+            curImageList[imageListIndex].gameObject.SetActive(false);
         }
         imageListIndex++;
-        if(imageListIndex < 6)
+        if(imageListIndex < curImageList.Count)
         {
-            introImageList[imageListIndex].gameObject.SetActive(true);
+            am.PlayAudioBit("click");
+            curImageList[imageListIndex].gameObject.SetActive(true);
         }
         else
         {
-            dm.playerClickWorked.RemoveAllListeners();
-            mainMenu.SetActive(true);
+            if(curImageList == introImageList)
+            {
+                mainMenu.SetActive(true);
+                imageListIndex = -1;
+            }
         }
     }
 
@@ -103,17 +118,5 @@ public class CutSceneManager : MonoBehaviour
     {
         mainMenu.SetActive(false);
         print("PUT SHIT HERE TO START DA GAME");
-    }
-
-    public void OpenHowTo()
-    {
-        mainMenu.SetActive(false);
-        howToPlay.SetActive(true);
-    }
-
-    public void CloseHowTo()
-    {
-        mainMenu.SetActive(true);
-        howToPlay.SetActive(false);
     }
 }

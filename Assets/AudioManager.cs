@@ -18,7 +18,7 @@ public class AudioManager : MonoBehaviour
     {
         nameAudioPair = new Dictionary<string, AudioClip>();
         foreach (AudioClip ac in audioList)
-        {
+        {   
             nameAudioPair.Add(ac.name, ac);
         }
 
