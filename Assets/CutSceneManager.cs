@@ -2,6 +2,7 @@ using UnityEngine;
 using System.Collections;
 using NUnit.Framework;
 using System.Collections.Generic;
+using UnityEngine.SceneManagement;
 
 public class CutSceneManager : MonoBehaviour
 {
@@ -118,6 +119,7 @@ public class CutSceneManager : MonoBehaviour
     public void StartGame()
     {
         mainMenu.SetActive(false);
-        print("PUT SHIT HERE TO START DA GAME");
+        Scene level1 = SceneManager.GetSceneByBuildIndex(1);
+        SceneManager.SetActiveScene(level1);
     }
 }
